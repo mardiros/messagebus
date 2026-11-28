@@ -7,7 +7,9 @@ from messagebus import AsyncMessageBus
 
 
 async def test_bus_handler(
-    bus: AsyncMessageBus, register_book_cmd: RegisterBook, uow: AbstractUnitOfWork
+    bus: AsyncMessageBus[AbstractUnitOfWork],
+    register_book_cmd: RegisterBook,
+    uow: AbstractUnitOfWork,
 ):
     async with uow as transaction:
         await bus.handle(register_book_cmd, transaction)

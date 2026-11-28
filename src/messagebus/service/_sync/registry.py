@@ -159,6 +159,7 @@ class SyncMessageBus(Generic[TSyncUow]):
         self,
         command: GenericCommand[Any],
         transaction: SyncUnitOfWorkTransaction[TSyncUow],
+        /,
         **transient_dependencies: Any,
     ) -> Any:
         """

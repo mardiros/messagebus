@@ -8,7 +8,7 @@ from tests.conftest import EventstreamTransport
 
 
 async def test_bus_handler(
-    bus: AsyncMessageBus,
+    bus: AsyncMessageBus[AbstractUnitOfWork],
     register_book_cmd: RegisterBook,
     uow: AbstractUnitOfWork,
     transport: EventstreamTransport,

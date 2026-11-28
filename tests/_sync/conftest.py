@@ -260,5 +260,7 @@ def notifier():
 
 
 @pytest.fixture
-def bus(notifier: type[Notifier]) -> SyncMessageBus[SyncDummyUnitOfWork]:
+def bus(
+    notifier: type[Notifier],
+) -> SyncMessageBus[SyncDummyUnitOfWork]:
     return SyncMessageBus(notifier=notifier)

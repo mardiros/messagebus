@@ -3,9 +3,9 @@ from typing import Any
 import pytest
 
 from messagebus.service._async.registry import AsyncMessageBus, ConfigurationError
+from messagebus.service._async.unit_of_work import AsyncUnitOfWorkTransaction
 from tests._async.conftest import (
     AsyncDummyUnitOfWork,
-    AsyncUnitOfWorkTransaction,
     DummyMetricsStore,
     DummyModel,
     Notifier,
@@ -15,10 +15,13 @@ from tests.conftest import AnotherDummyCommand, DummyCommand, DummyEvent
 
 conftest_mod = __name__.replace("test_registry", "conftest")
 
+UOWTransaction = AsyncUnitOfWorkTransaction[AsyncDummyUnitOfWork]
+MessageBus = AsyncMessageBus[AsyncDummyUnitOfWork]
+
 
 async def listen_command(
     cmd: DummyCommand,
-    uow: AsyncUnitOfWorkTransaction[AsyncDummyUnitOfWork],
+    uow: AsyncDummyUnitOfWork,
 ) -> DummyModel:
     """
     This command raise a subcommand played by the message bus
@@ -33,26 +36,26 @@ async def listen_command(
 
 async def listen_subcommand(
     cmd: AnotherDummyCommand,
-    uow: AsyncUnitOfWorkTransaction[AsyncDummyUnitOfWork],
+    uow: AsyncDummyUnitOfWork,
 ) -> DummyModel:
-    foo = (await uow.uow.foos.get(cmd.id)).unwrap()
+    foo = (await uow.foos.get(cmd.id)).unwrap()
     foo.counter += 5
     return foo
 
 
 async def listen_invalid(
     cmd: DummyEvent,
-    uow: AsyncUnitOfWorkTransaction[AsyncDummyUnitOfWork],
+    uow: UOWTransaction,
 ) -> None:
     """This handler is not valid."""
 
 
 async def test_collect_new_events(
-    tuow: AsyncUnitOfWorkTransaction[AsyncDummyUnitOfWork],
+    tuow: UOWTransaction,
     metrics: DummyMetricsStore,
 ):
 
-    foo = await listen_command(DummyCommand(id="foo"), tuow)
+    foo = await listen_command(DummyCommand(id="foo"), tuow.uow)
     assert list(tuow.uow.collect_new_events()) == [
         AnotherDummyCommand(id="foo"),
         DummyEvent(id="foo", increment=10),
@@ -63,8 +66,8 @@ async def test_collect_new_events(
 
 
 async def test_collect_handle(
-    bus: AsyncMessageBus[AsyncDummyUnitOfWork],
-    tuow: AsyncUnitOfWorkTransaction[AsyncDummyUnitOfWork],
+    bus: MessageBus,
+    tuow: UOWTransaction,
     metrics: DummyMetricsStore,
 ):
     """
@@ -90,8 +93,8 @@ async def test_collect_handle(
 
 
 async def test_messagebus_handle_only_message(
-    bus: AsyncMessageBus[AsyncDummyUnitOfWork],
-    tuow: AsyncUnitOfWorkTransaction[AsyncDummyUnitOfWork],
+    bus: MessageBus,
+    tuow: UOWTransaction,
 ):
     class Msg:
         def __repr__(self):
@@ -103,7 +106,7 @@ async def test_messagebus_handle_only_message(
 
 
 def test_messagebus_cannot_register_handler_twice(
-    bus: AsyncMessageBus[AsyncDummyUnitOfWork],
+    bus: MessageBus,
 ):
     bus.add_listener(listen_command)
     with pytest.raises(ConfigurationError) as ctx:
@@ -116,7 +119,7 @@ def test_messagebus_cannot_register_handler_twice(
 
 
 def test_messagebus_cannot_register_handler_on_non_message(
-    bus: AsyncMessageBus[AsyncDummyUnitOfWork],
+    bus: MessageBus,
 ):
     with pytest.raises(ConfigurationError) as ctx:
         bus.add_listener(listen_invalid)
@@ -127,7 +130,7 @@ def test_messagebus_cannot_register_handler_on_non_message(
 
 
 def test_messagebus_cannot_unregister_non_unregistered_handler(
-    bus: AsyncMessageBus[AsyncDummyUnitOfWork],
+    bus: MessageBus,
 ):
     with pytest.raises(ConfigurationError) as ctx:
         bus.remove_listener(listen_command)
@@ -139,7 +142,7 @@ def test_messagebus_cannot_unregister_non_unregistered_handler(
 
 
 def test_messagebus_cannot_unregister_handler_on_non_message(
-    bus: AsyncMessageBus[AsyncDummyUnitOfWork],
+    bus: MessageBus,
 ):
     with pytest.raises(ConfigurationError) as ctx:
         bus.remove_listener(listen_invalid)
@@ -164,7 +167,7 @@ def test_scan_relative(bus: AsyncMessageBus[Any]):
 
 async def listen_command_with_dependency(
     cmd: DummyCommand,
-    uow: AsyncUnitOfWorkTransaction[AsyncDummyUnitOfWork],
+    uow: UOWTransaction,
     dummy_dep: Notifier,
     dummy_dep2: Notifier | None = None,
 ) -> DummyModel:
@@ -175,10 +178,10 @@ async def listen_command_with_dependency(
 
 
 async def test_messagebus_dependency(
-    uow: AsyncUnitOfWorkTransaction[AsyncDummyUnitOfWork],
+    uow: UOWTransaction,
 ):
     d: dict[str, str] = {}
-    bus = AsyncMessageBus[AsyncDummyUnitOfWork](dummy_dep=d)
+    bus = MessageBus(dummy_dep=d)
     bus.add_listener(listen_command_with_dependency)
     assert (
         bus.commands_registry[DummyCommand].callback == listen_command_with_dependency

@@ -43,11 +43,11 @@ async def test_collect_new_events(
     foo2 = foo_factory(id="2", counter=0)
     foo2.messages.append(FooCreated(id="2"))
 
-    async with uow as tuow:
-        await tuow.foos.add(foo)
-        await tuow.bars.add(bar)
-        await tuow.foos.add(foo2)
-        await tuow.commit()
+    async with uow as t:
+        await uow.foos.add(foo)
+        await uow.bars.add(bar)
+        await uow.foos.add(foo2)
+        await t.commit()
 
     iter = uow.collect_new_events()
     assert next(iter) == FooCreated(id="1")
@@ -78,12 +78,25 @@ async def test_transaction_rollback_on_error(
     }
 
 
+async def test_repositories_access_by_transaction(uow: AsyncDummyUnitOfWork):
+    with pytest.deprecated_call() as records:
+        async with uow as t:
+            kls = t.__class__.__name__
+            t.foos  # noqa B018
+            await t.rollback()
+    assert len(records.list) == 1
+    assert str(records.pop().message) == (
+        f"Accessing dynamic attributes on {kls} is deprecated. "
+        "Access to repositories should be replace by using the uow property."
+    )
+
+
 async def test_transaction_rollback_explicit_commit(
     uow: AsyncDummyUnitOfWork, metrics: DummyMetricsStore
 ):
     with pytest.raises(TransactionError) as ctx:
-        async with uow as tuow:
-            tuow.foos  # noqa B018
+        async with uow:
+            uow.foos  # noqa B018
 
     assert str(ctx.value).endswith(
         "Transaction must be explicitly close. Missing commit/rollback call."

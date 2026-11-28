@@ -18,7 +18,10 @@ from messagebus.service._sync.dependency import (
     SyncDependency,
     SyncMessageHook,
 )
-from messagebus.service._sync.unit_of_work import SyncUnitOfWorkTransaction, TSyncUow
+from messagebus.service._sync.unit_of_work import (
+    TSyncUow,
+    TSyncUowTransaction,
+)
 from messagebus.typing import SyncCommandHandler
 
 log = logging.getLogger(__name__)
@@ -122,12 +125,14 @@ class SyncMessageBus(Generic[TSyncUow]):
     def _handle(
         self,
         command: GenericCommand[Any],
-        uow: SyncUnitOfWorkTransaction[TSyncUow],
+        t_uow: TSyncUowTransaction,
         **transient_dependencies: Any,
     ) -> Any:
-        dependencies = {k: uow.add_listener(v()) for k, v in self.dependencies.items()}
+        dependencies = {
+            k: t_uow.add_listener(v()) for k, v in self.dependencies.items()
+        }
         if transient_dependencies:
-            [uow.add_listener(d) for d in transient_dependencies.values()]
+            [t_uow.add_listener(d) for d in transient_dependencies.values()]
             dependencies.update(transient_dependencies)
         queue: list[Message[Any]] = [command]
         idx = 0
@@ -138,21 +143,23 @@ class SyncMessageBus(Generic[TSyncUow]):
                 raise RuntimeError(f"{message} was not an Event or Command")
             msg_type = type(message)
 
-            uow.metrics_store.inc_messages_processed_total(message.metadata)
+            t_uow.uow.metrics_store.inc_messages_processed_total(message.metadata)
 
             if msg_type in self.commands_registry:
-                cmdret = self.commands_registry[msg_type](message, uow, dependencies)
+                cmdret = self.commands_registry[msg_type](
+                    message, t_uow.uow, dependencies
+                )
                 if idx == 0:
                     ret = cmdret
-                queue.extend(uow.uow.collect_new_events())
-            uow.messagestore.add(message)
+                queue.extend(t_uow.uow.collect_new_events())
+            t_uow.uow.messagestore.add(message)
             idx += 1
         return ret
 
     def handle(
         self,
         command: GenericCommand[Any],
-        uow: SyncUnitOfWorkTransaction[TSyncUow],
+        t_uow: TSyncUowTransaction,
         **transient_dependencies: Any,
     ) -> Any:
         """
@@ -161,8 +168,8 @@ class SyncMessageBus(Generic[TSyncUow]):
 
         :param message: The message to handle, should be a command.
         """
-        with uow.metrics_store.command_processing_timer(command):
-            return self._handle(command, uow, **transient_dependencies)
+        with t_uow.uow.metrics_store.command_processing_timer(command):
+            return self._handle(command, t_uow, **transient_dependencies)
 
     def scan(self, *mods: str, stack_depth: int = 1) -> None:
         """

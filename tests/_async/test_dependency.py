@@ -17,6 +17,9 @@ from tests._async.conftest import (
 )
 from tests.conftest import DummyCommand, DummyEvent
 
+UOWTransaction = AsyncUnitOfWorkTransaction[AsyncDummyUnitOfWorkWithEvents]
+MessageBus = AsyncMessageBus[AsyncDummyUnitOfWorkWithEvents]
+
 
 async def listen_command(
     cmd: DummyCommand,
@@ -32,7 +35,7 @@ async def listen_command(
 
 
 async def test_store_events_and_publish(
-    bus: AsyncMessageBus[AsyncDummyUnitOfWorkWithEvents],
+    bus: MessageBus,
     eventstream_transport: AsyncEventstreamTransport,
     uow_with_messagestore: AsyncDummyUnitOfWorkWithEvents,
     dummy_command: DummyCommand,
@@ -68,7 +71,7 @@ async def listen_with_transient(
 
 
 async def test_transient_dependency(
-    bus: AsyncMessageBus[AsyncDummyUnitOfWorkWithEvents],
+    bus: MessageBus,
     eventstream_transport: AsyncEventstreamTransport,
     uow_with_messagestore: AsyncDummyUnitOfWorkWithEvents,
     dummy_command: DummyCommand,
@@ -84,7 +87,7 @@ async def test_transient_dependency(
 
 
 async def test_transient_dependency_missing(
-    bus: AsyncMessageBus[AsyncDummyUnitOfWorkWithEvents],
+    bus: MessageBus,
     eventstream_transport: AsyncEventstreamTransport,
     uow_with_messagestore: AsyncDummyUnitOfWorkWithEvents,
     dummy_command: DummyCommand,
@@ -108,7 +111,7 @@ async def listen_with_optional(
 
 
 async def test_optional_dependency(
-    bus: AsyncMessageBus[AsyncDummyUnitOfWorkWithEvents],
+    bus: MessageBus,
     eventstream_transport: AsyncEventstreamTransport,
     uow_with_messagestore: AsyncDummyUnitOfWorkWithEvents,
     dummy_command: DummyCommand,
@@ -124,7 +127,7 @@ async def test_optional_dependency(
 
 
 async def test_optional_dependency_missing(
-    bus: AsyncMessageBus[AsyncDummyUnitOfWorkWithEvents],
+    bus: MessageBus,
     eventstream_transport: AsyncEventstreamTransport,
     uow_with_messagestore: AsyncDummyUnitOfWorkWithEvents,
     dummy_command: DummyCommand,

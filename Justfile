@@ -49,8 +49,7 @@ cov test_suite=default_test_suite:
     xdg-open htmlcov/index.html
 
 release major_minor_patch: gensync test && changelog
-    uvx --with=pdm,pdm-bump --python-preference system pdm bump {{major_minor_patch}}
-    uv sync --group dev --frozen
+    uv version --bump {{major_minor_patch}}
 
 
 changelog:

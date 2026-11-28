@@ -10,8 +10,7 @@ from typing import Any, Generic, cast
 
 import tamahagane as th
 
-from messagebus import GenericEvent
-from messagebus.domain.model import GenericCommand, Message
+from messagebus.domain.model import GenericCommand, GenericEvent, Message
 from messagebus.domain.model.message import TCommand
 from messagebus.service._async.dependency import (
     AsyncDependency,
@@ -19,8 +18,8 @@ from messagebus.service._async.dependency import (
     P,
 )
 from messagebus.service._async.unit_of_work import (
+    AsyncUnitOfWorkTransaction,
     TAsyncUow,
-    TAsyncUowTransaction,
 )
 from messagebus.typing import AsyncCommandHandler
 
@@ -127,7 +126,7 @@ class AsyncMessageBus(Generic[TAsyncUow]):
     async def _handle(
         self,
         command: GenericCommand[Any],
-        t_uow: TAsyncUowTransaction,
+        t_uow: AsyncUnitOfWorkTransaction[TAsyncUow],
         **transient_dependencies: Any,
     ) -> Any:
         dependencies = {
@@ -161,7 +160,7 @@ class AsyncMessageBus(Generic[TAsyncUow]):
     async def handle(
         self,
         command: GenericCommand[Any],
-        t_uow: TAsyncUowTransaction,
+        t_uow: AsyncUnitOfWorkTransaction[TAsyncUow],
         **transient_dependencies: Any,
     ) -> Any:
         """

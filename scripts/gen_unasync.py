@@ -11,7 +11,6 @@ unasync.unasync_files(
             additional_replacements={
                 "_async": "_sync",
                 "TAsyncUow": "TSyncUow",
-                "TAsyncUowTransaction": "TSyncUowTransaction",
                 "TAsyncMessageStore": "TSyncMessageStore",
                 "async_listen": "sync_listen",
                 "async_messagebus": "sync_messagebus",

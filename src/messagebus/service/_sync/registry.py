@@ -10,8 +10,7 @@ from typing import Any, Generic, cast
 
 import tamahagane as th
 
-from messagebus import GenericEvent
-from messagebus.domain.model import GenericCommand, Message
+from messagebus.domain.model import GenericCommand, GenericEvent, Message
 from messagebus.domain.model.message import TCommand
 from messagebus.service._sync.dependency import (
     P,
@@ -19,8 +18,8 @@ from messagebus.service._sync.dependency import (
     SyncMessageHook,
 )
 from messagebus.service._sync.unit_of_work import (
+    SyncUnitOfWorkTransaction,
     TSyncUow,
-    TSyncUowTransaction,
 )
 from messagebus.typing import SyncCommandHandler
 
@@ -125,7 +124,7 @@ class SyncMessageBus(Generic[TSyncUow]):
     def _handle(
         self,
         command: GenericCommand[Any],
-        t_uow: TSyncUowTransaction,
+        t_uow: SyncUnitOfWorkTransaction[TSyncUow],
         **transient_dependencies: Any,
     ) -> Any:
         dependencies = {
@@ -159,7 +158,7 @@ class SyncMessageBus(Generic[TSyncUow]):
     def handle(
         self,
         command: GenericCommand[Any],
-        t_uow: TSyncUowTransaction,
+        t_uow: SyncUnitOfWorkTransaction[TSyncUow],
         **transient_dependencies: Any,
     ) -> Any:
         """

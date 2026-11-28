@@ -15,11 +15,11 @@ from messagebus.domain.model import GenericCommand, Message
 from messagebus.domain.model.message import TCommand
 from messagebus.service._async.dependency import (
     AsyncDependency,
-    AsyncMessageHandler,
     AsyncMessageHook,
     P,
 )
 from messagebus.service._async.unit_of_work import AsyncUnitOfWorkTransaction, TAsyncUow
+from messagebus.typing import AsyncCommandHandler
 
 log = logging.getLogger(__name__)
 
@@ -36,19 +36,17 @@ class ConfigurationError(RuntimeError):
 
 
 def async_listen(
-    wrapped: AsyncMessageHandler[TCommand, TAsyncUow, P],
-) -> AsyncMessageHandler[TCommand, TAsyncUow, P]:
+    wrapped: AsyncCommandHandler[TCommand, TAsyncUow, P],
+) -> AsyncCommandHandler[TCommand, TAsyncUow, P]:
     """
-    Decorator to listen for a command or an event.
+    Decorator to listen for a command.
 
     Note that you can handle one listener for a command, and many for events.
     The command handler result is returned by the handle call of the message bus.
     """
 
     def callback(registry: Registries) -> None:
-        argsspec = inspect.getfullargspec(wrapped)
-        msg_type = argsspec.annotations[argsspec.args[0]]
-        registry.async_messagebus.add_listener(msg_type, wrapped)
+        registry.async_messagebus.add_listener(wrapped)
 
     th.attach(wrapped, callback, category="async_messagebus")
     return wrapped
@@ -65,13 +63,14 @@ class AsyncMessageBus(Generic[TAsyncUow]):
             Mapping[str, type[AsyncDependency]], dependencies or {}
         )
 
-    def add_listener(
-        self, msg_type: type[Message[Any]], callback: AsyncMessageHandler[Any, Any, P]
-    ) -> None:
+    def add_listener(self, callback: AsyncCommandHandler[Any, Any, P]) -> None:
         signature = inspect.signature(callback)
         dependencies: list[str] = []
         optional_dependencies: list[str] = []
+        msg_type = None
         for idx, (key, value) in enumerate(signature.parameters.items()):
+            if idx == 0:
+                msg_type = value.annotation
             if idx >= 2:
                 # if key not in self.dependencies:
                 #     raise ConfigurationError(
@@ -84,7 +83,11 @@ class AsyncMessageBus(Generic[TAsyncUow]):
                     optional_dependencies.append(key)
 
         msghook = AsyncMessageHook(callback, dependencies, optional_dependencies)
-        if issubclass(msg_type, GenericCommand):
+        if (
+            msg_type
+            and inspect.isclass(msg_type)
+            and issubclass(msg_type, GenericCommand)
+        ):
             if msg_type in self.commands_registry:
                 raise ConfigurationError(
                     f"{msg_type} command has been registered twice"
@@ -93,20 +96,29 @@ class AsyncMessageBus(Generic[TAsyncUow]):
         else:
             raise ConfigurationError(
                 f"Invalid usage of the listen decorator: "
-                f"type {msg_type} should be a command or an event"
+                f"type {msg_type} should be a command"
             )
 
-    def remove_listener(
-        self, msg_type: type, callback: AsyncMessageHandler[Any, Any, P]
-    ) -> None:
-        if issubclass(msg_type, GenericCommand):
+    def remove_listener(self, callback: AsyncCommandHandler[Any, Any, P]) -> None:
+        signature = inspect.signature(callback)
+        msg_type = None
+        for idx, (_key, value) in enumerate(signature.parameters.items()):
+            if idx == 0:
+                msg_type = value.annotation
+                break
+
+        if (
+            msg_type
+            and inspect.isclass(msg_type)
+            and issubclass(msg_type, GenericCommand)
+        ):
             if msg_type not in self.commands_registry:
                 raise ConfigurationError(f"{msg_type} command has not been registered")
             del self.commands_registry[msg_type]
         else:
             raise ConfigurationError(
                 f"Invalid usage of the listen decorator: "
-                f"type {msg_type} should be a command or an event"
+                f"type {msg_type} should be a command"
             )
 
     async def _handle(

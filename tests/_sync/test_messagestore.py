@@ -27,7 +27,7 @@ def test_store_events_and_publish(
     uow_with_messagestore: SyncDummyUnitOfWorkWithEvents,
     dummy_command: DummyCommand,
 ):
-    bus.add_listener(DummyCommand, listen_command)
+    bus.add_listener(listen_command)
     with uow_with_messagestore as tuow:
         bus.handle(dummy_command, tuow)
         tuow.commit()
@@ -64,7 +64,7 @@ def test_store_events_and_rollback(
     uow_with_messagestore: SyncDummyUnitOfWorkWithEvents,
     dummy_command: DummyCommand,
 ):
-    bus.add_listener(DummyCommand, listen_command)
+    bus.add_listener(listen_command)
     with uow_with_messagestore as tuow:
         bus.handle(dummy_command, tuow)
         tuow.rollback()

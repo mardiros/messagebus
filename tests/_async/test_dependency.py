@@ -38,7 +38,7 @@ async def test_store_events_and_publish(
     dummy_command: DummyCommand,
     notifier: Notifier,
 ):
-    bus.add_listener(DummyCommand, listen_command)
+    bus.add_listener(listen_command)
     async with uow_with_messagestore as tuow:
         await bus.handle(dummy_command, tuow)
         await tuow.commit()
@@ -75,7 +75,7 @@ async def test_transient_dependency(
     notifier: Notifier,
 ):
     tmp = TransientDependency()
-    bus.add_listener(DummyCommand, listen_with_transient)
+    bus.add_listener(listen_with_transient)
     async with uow_with_messagestore as tuow:
         await bus.handle(dummy_command, tuow, tracker=tmp)
         await tuow.commit()
@@ -90,7 +90,7 @@ async def test_transient_dependency_missing(
     dummy_command: DummyCommand,
     notifier: Notifier,
 ):
-    bus.add_listener(DummyCommand, listen_with_transient)
+    bus.add_listener(listen_with_transient)
     with pytest.raises(MissingDependencyError) as ctx:
         async with uow_with_messagestore as tuow:
             await bus.handle(dummy_command, tuow)
@@ -115,7 +115,7 @@ async def test_optional_dependency(
     notifier: Notifier,
 ):
     tmp = TransientDependency()
-    bus.add_listener(DummyCommand, listen_with_optional)
+    bus.add_listener(listen_with_optional)
     async with uow_with_messagestore as tuow:
         await bus.handle(dummy_command, tuow, tracker=tmp)
         await tuow.commit()
@@ -130,7 +130,7 @@ async def test_optional_dependency_missing(
     dummy_command: DummyCommand,
     notifier: Notifier,
 ):
-    bus.add_listener(DummyCommand, listen_with_optional)
+    bus.add_listener(listen_with_optional)
     async with uow_with_messagestore as tuow:
         await bus.handle(dummy_command, tuow)
         await tuow.commit()

@@ -85,8 +85,8 @@ def test_collect_handle(
         ("dummy", 1): 1,
         ("dummy2", 1): 1,
     }
-    bus.remove_listener(DummyCommand, listen_command)
-    bus.remove_listener(AnotherDummyCommand, listen_subcommand)
+    bus.remove_listener(listen_command)
+    bus.remove_listener(listen_subcommand)
 
 
 def test_messagebus_handle_only_message(
@@ -112,7 +112,7 @@ def test_messagebus_cannot_register_handler_twice(
         str(ctx.value) == "<class 'tests.conftest.DummyCommand'> command "
         "has been registered twice"
     )
-    bus.remove_listener(DummyCommand, listen_command)
+    bus.remove_listener(listen_command)
 
 
 def test_messagebus_cannot_register_handler_on_non_message(
@@ -122,7 +122,7 @@ def test_messagebus_cannot_register_handler_on_non_message(
         bus.add_listener(listen_invalid)
     assert (
         str(ctx.value) == "Invalid usage of the listen decorator: type "
-        "<class 'tests.conftest.DummyEvent'> should be a command or an event"
+        "<class 'tests.conftest.DummyEvent'> should be a command"
     )
 
 
@@ -130,20 +130,23 @@ def test_messagebus_cannot_unregister_non_unregistered_handler(
     bus: SyncMessageBus[SyncDummyUnitOfWork],
 ):
     with pytest.raises(ConfigurationError) as ctx:
-        bus.remove_listener(DummyCommand, listen_command)
+        bus.remove_listener(listen_command)
 
     assert (
         str(ctx.value) == "<class 'tests.conftest.DummyCommand'> command "
         "has not been registered"
     )
 
+
+def test_messagebus_cannot_unregister_handler_on_non_message(
+    bus: SyncMessageBus[SyncDummyUnitOfWork],
+):
     with pytest.raises(ConfigurationError) as ctx:
-        bus.remove_listener(object, listen_command)
+        bus.remove_listener(listen_invalid)
 
     assert (
-        str(ctx.value)
-        == "Invalid usage of the listen decorator: type <class 'object'> "
-        "should be a command or an event"
+        str(ctx.value) == "Invalid usage of the listen decorator: "
+        "type <class 'tests.conftest.DummyEvent'> should be a command"
     )
 
 

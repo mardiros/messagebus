@@ -39,7 +39,7 @@ def sync_listen(
     wrapped: SyncCommandHandler[TCommand, TSyncUow, P],
 ) -> SyncCommandHandler[TCommand, TSyncUow, P]:
     """
-    Decorator to listen for a command or an event.
+    Decorator to listen for a command.
 
     Note that you can handle one listener for a command, and many for events.
     The command handler result is returned by the handle call of the message bus.
@@ -94,20 +94,29 @@ class SyncMessageBus(Generic[TSyncUow]):
         else:
             raise ConfigurationError(
                 f"Invalid usage of the listen decorator: "
-                f"type {msg_type} should be a command or an event"
+                f"type {msg_type} should be a command"
             )
 
-    def remove_listener(
-        self, msg_type: type, callback: SyncCommandHandler[Any, Any, P]
-    ) -> None:
-        if issubclass(msg_type, GenericCommand):
+    def remove_listener(self, callback: SyncCommandHandler[Any, Any, P]) -> None:
+        signature = inspect.signature(callback)
+        msg_type = None
+        for idx, (_key, value) in enumerate(signature.parameters.items()):
+            if idx == 0:
+                msg_type = value.annotation
+                break
+
+        if (
+            msg_type
+            and inspect.isclass(msg_type)
+            and issubclass(msg_type, GenericCommand)
+        ):
             if msg_type not in self.commands_registry:
                 raise ConfigurationError(f"{msg_type} command has not been registered")
             del self.commands_registry[msg_type]
         else:
             raise ConfigurationError(
                 f"Invalid usage of the listen decorator: "
-                f"type {msg_type} should be a command or an event"
+                f"type {msg_type} should be a command"
             )
 
     def _handle(

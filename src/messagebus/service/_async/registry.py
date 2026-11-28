@@ -18,7 +18,9 @@ from messagebus.service._async.dependency import (
     AsyncMessageHook,
     P,
 )
-from messagebus.service._async.unit_of_work import AsyncUnitOfWorkTransaction, TAsyncUow
+from messagebus.service._async.unit_of_work import (
+    TAsyncUowTransaction,
+)
 from messagebus.typing import AsyncCommandHandler
 
 log = logging.getLogger(__name__)
@@ -36,8 +38,8 @@ class ConfigurationError(RuntimeError):
 
 
 def async_listen(
-    wrapped: AsyncCommandHandler[TCommand, TAsyncUow, P],
-) -> AsyncCommandHandler[TCommand, TAsyncUow, P]:
+    wrapped: AsyncCommandHandler[TCommand, TAsyncUowTransaction, P],
+) -> AsyncCommandHandler[TCommand, TAsyncUowTransaction, P]:
     """
     Decorator to listen for a command.
 
@@ -52,7 +54,7 @@ def async_listen(
     return wrapped
 
 
-class AsyncMessageBus(Generic[TAsyncUow]):
+class AsyncMessageBus(Generic[TAsyncUowTransaction]):
     """Store all the handlers for commands an events."""
 
     def __init__(self, **dependencies: Any) -> None:
@@ -124,7 +126,7 @@ class AsyncMessageBus(Generic[TAsyncUow]):
     async def _handle(
         self,
         command: GenericCommand[Any],
-        uow: AsyncUnitOfWorkTransaction[TAsyncUow],
+        uow: TAsyncUowTransaction,
         **transient_dependencies: Any,
     ) -> Any:
         dependencies = {k: uow.add_listener(v()) for k, v in self.dependencies.items()}
@@ -156,7 +158,7 @@ class AsyncMessageBus(Generic[TAsyncUow]):
     async def handle(
         self,
         command: GenericCommand[Any],
-        uow: AsyncUnitOfWorkTransaction[TAsyncUow],
+        uow: TAsyncUowTransaction,
         **transient_dependencies: Any,
     ) -> Any:
         """

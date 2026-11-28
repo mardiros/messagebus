@@ -18,7 +18,9 @@ from messagebus.service._sync.dependency import (
     SyncDependency,
     SyncMessageHook,
 )
-from messagebus.service._sync.unit_of_work import SyncUnitOfWorkTransaction, TSyncUow
+from messagebus.service._sync.unit_of_work import (
+    TSyncUowTransaction,
+)
 from messagebus.typing import SyncCommandHandler
 
 log = logging.getLogger(__name__)
@@ -36,8 +38,8 @@ class ConfigurationError(RuntimeError):
 
 
 def sync_listen(
-    wrapped: SyncCommandHandler[TCommand, TSyncUow, P],
-) -> SyncCommandHandler[TCommand, TSyncUow, P]:
+    wrapped: SyncCommandHandler[TCommand, TSyncUowTransaction, P],
+) -> SyncCommandHandler[TCommand, TSyncUowTransaction, P]:
     """
     Decorator to listen for a command.
 
@@ -52,7 +54,7 @@ def sync_listen(
     return wrapped
 
 
-class SyncMessageBus(Generic[TSyncUow]):
+class SyncMessageBus(Generic[TSyncUowTransaction]):
     """Store all the handlers for commands an events."""
 
     def __init__(self, **dependencies: Any) -> None:
@@ -122,7 +124,7 @@ class SyncMessageBus(Generic[TSyncUow]):
     def _handle(
         self,
         command: GenericCommand[Any],
-        uow: SyncUnitOfWorkTransaction[TSyncUow],
+        uow: TSyncUowTransaction,
         **transient_dependencies: Any,
     ) -> Any:
         dependencies = {k: uow.add_listener(v()) for k, v in self.dependencies.items()}
@@ -152,7 +154,7 @@ class SyncMessageBus(Generic[TSyncUow]):
     def handle(
         self,
         command: GenericCommand[Any],
-        uow: SyncUnitOfWorkTransaction[TSyncUow],
+        uow: TSyncUowTransaction,
         **transient_dependencies: Any,
     ) -> Any:
         """

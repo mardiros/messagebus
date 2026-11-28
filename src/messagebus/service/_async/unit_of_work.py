@@ -206,3 +206,8 @@ class AsyncUnitOfWorkTransaction(Generic[TAsyncUow]):
         if self.status == TransactionStatus.streaming:
             await self.rollback()
         await self._close()
+
+
+TAsyncUowTransaction = TypeVar(
+    "TAsyncUowTransaction", bound=AsyncUnitOfWorkTransaction[Any]
+)

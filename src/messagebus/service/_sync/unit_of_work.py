@@ -206,3 +206,8 @@ class SyncUnitOfWorkTransaction(Generic[TSyncUow]):
         if self.status == TransactionStatus.streaming:
             self.rollback()
         self._close()
+
+
+TSyncUowTransaction = TypeVar(
+    "TSyncUowTransaction", bound=SyncUnitOfWorkTransaction[Any]
+)

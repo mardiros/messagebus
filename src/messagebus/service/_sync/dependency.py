@@ -3,7 +3,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any, Generic
 
 from messagebus.domain.model.message import TCommand
-from messagebus.service._sync.unit_of_work import TSyncUow
+from messagebus.service._sync.unit_of_work import TSyncUowTransaction
 from messagebus.typing import P, SyncCommandHandler
 
 
@@ -23,14 +23,14 @@ class SyncDependency(abc.ABC):
         """Method called when the unit of work transaction is has been rolled back."""
 
 
-class SyncMessageHook(Generic[TCommand, TSyncUow, P]):
-    callback: SyncCommandHandler[TCommand, "TSyncUow", P]
+class SyncMessageHook(Generic[TCommand, TSyncUowTransaction, P]):
+    callback: SyncCommandHandler[TCommand, "TSyncUowTransaction", P]
     dependencies: Sequence[str]
     optional_dependencies: Sequence[str]
 
     def __init__(
         self,
-        callback: SyncCommandHandler[TCommand, "TSyncUow", P],
+        callback: SyncCommandHandler[TCommand, "TSyncUowTransaction", P],
         dependencies: Sequence[str],
         optional_dependencies: Sequence[str],
     ) -> None:
@@ -41,7 +41,7 @@ class SyncMessageHook(Generic[TCommand, TSyncUow, P]):
     def __call__(
         self,
         cmd: TCommand,
-        uow: "TSyncUow",
+        uow: "TSyncUowTransaction",
         dependencies: Mapping[str, SyncDependency],
     ) -> Any:
         try:

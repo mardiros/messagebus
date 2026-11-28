@@ -3,22 +3,25 @@ from typing import Any
 import pytest
 
 from messagebus.service._sync.registry import ConfigurationError, SyncMessageBus
+from messagebus.service._sync.unit_of_work import SyncUnitOfWorkTransaction
 from tests._sync.conftest import (
     DummyMetricsStore,
     DummyModel,
     Notifier,
     SyncDummyUnitOfWork,
-    SyncUnitOfWorkTransaction,
 )
 from tests._sync.handlers import dummy
 from tests.conftest import AnotherDummyCommand, DummyCommand, DummyEvent
 
 conftest_mod = __name__.replace("test_registry", "conftest")
 
+UOWTransaction = SyncUnitOfWorkTransaction[SyncDummyUnitOfWork]
+MessageBus = SyncMessageBus[UOWTransaction]
+
 
 def listen_command(
     cmd: DummyCommand,
-    uow: SyncUnitOfWorkTransaction[SyncDummyUnitOfWork],
+    uow: UOWTransaction,
 ) -> DummyModel:
     """
     This command raise a subcommand played by the message bus
@@ -33,7 +36,7 @@ def listen_command(
 
 def listen_subcommand(
     cmd: AnotherDummyCommand,
-    uow: SyncUnitOfWorkTransaction[SyncDummyUnitOfWork],
+    uow: UOWTransaction,
 ) -> DummyModel:
     foo = (uow.uow.foos.get(cmd.id)).unwrap()
     foo.counter += 5
@@ -42,13 +45,13 @@ def listen_subcommand(
 
 def listen_invalid(
     cmd: DummyEvent,
-    uow: SyncUnitOfWorkTransaction[SyncDummyUnitOfWork],
+    uow: UOWTransaction,
 ) -> None:
     """This handler is not valid."""
 
 
 def test_collect_new_events(
-    tuow: SyncUnitOfWorkTransaction[SyncDummyUnitOfWork],
+    tuow: UOWTransaction,
     metrics: DummyMetricsStore,
 ):
 
@@ -63,8 +66,8 @@ def test_collect_new_events(
 
 
 def test_collect_handle(
-    bus: SyncMessageBus[SyncDummyUnitOfWork],
-    tuow: SyncUnitOfWorkTransaction[SyncDummyUnitOfWork],
+    bus: MessageBus,
+    tuow: UOWTransaction,
     metrics: DummyMetricsStore,
 ):
     """
@@ -90,8 +93,8 @@ def test_collect_handle(
 
 
 def test_messagebus_handle_only_message(
-    bus: SyncMessageBus[SyncDummyUnitOfWork],
-    tuow: SyncUnitOfWorkTransaction[SyncDummyUnitOfWork],
+    bus: MessageBus,
+    tuow: UOWTransaction,
 ):
     class Msg:
         def __repr__(self):
@@ -103,7 +106,7 @@ def test_messagebus_handle_only_message(
 
 
 def test_messagebus_cannot_register_handler_twice(
-    bus: SyncMessageBus[SyncDummyUnitOfWork],
+    bus: MessageBus,
 ):
     bus.add_listener(listen_command)
     with pytest.raises(ConfigurationError) as ctx:
@@ -116,7 +119,7 @@ def test_messagebus_cannot_register_handler_twice(
 
 
 def test_messagebus_cannot_register_handler_on_non_message(
-    bus: SyncMessageBus[SyncDummyUnitOfWork],
+    bus: MessageBus,
 ):
     with pytest.raises(ConfigurationError) as ctx:
         bus.add_listener(listen_invalid)
@@ -127,7 +130,7 @@ def test_messagebus_cannot_register_handler_on_non_message(
 
 
 def test_messagebus_cannot_unregister_non_unregistered_handler(
-    bus: SyncMessageBus[SyncDummyUnitOfWork],
+    bus: MessageBus,
 ):
     with pytest.raises(ConfigurationError) as ctx:
         bus.remove_listener(listen_command)
@@ -139,7 +142,7 @@ def test_messagebus_cannot_unregister_non_unregistered_handler(
 
 
 def test_messagebus_cannot_unregister_handler_on_non_message(
-    bus: SyncMessageBus[SyncDummyUnitOfWork],
+    bus: MessageBus,
 ):
     with pytest.raises(ConfigurationError) as ctx:
         bus.remove_listener(listen_invalid)
@@ -164,7 +167,7 @@ def test_scan_relative(bus: SyncMessageBus[Any]):
 
 def listen_command_with_dependency(
     cmd: DummyCommand,
-    uow: SyncUnitOfWorkTransaction[SyncDummyUnitOfWork],
+    uow: UOWTransaction,
     dummy_dep: Notifier,
     dummy_dep2: Notifier | None = None,
 ) -> DummyModel:
@@ -175,10 +178,10 @@ def listen_command_with_dependency(
 
 
 def test_messagebus_dependency(
-    uow: SyncUnitOfWorkTransaction[SyncDummyUnitOfWork],
+    uow: UOWTransaction,
 ):
     d: dict[str, str] = {}
-    bus = SyncMessageBus[SyncDummyUnitOfWork](dummy_dep=d)
+    bus = MessageBus(dummy_dep=d)
     bus.add_listener(listen_command_with_dependency)
     assert (
         bus.commands_registry[DummyCommand].callback == listen_command_with_dependency

@@ -16,10 +16,10 @@ from messagebus.domain.model.message import TCommand
 from messagebus.service._sync.dependency import (
     P,
     SyncDependency,
-    SyncMessageHandler,
     SyncMessageHook,
 )
 from messagebus.service._sync.unit_of_work import SyncUnitOfWorkTransaction, TSyncUow
+from messagebus.typing import SyncCommandHandler
 
 log = logging.getLogger(__name__)
 
@@ -36,8 +36,8 @@ class ConfigurationError(RuntimeError):
 
 
 def sync_listen(
-    wrapped: SyncMessageHandler[TCommand, TSyncUow, P],
-) -> SyncMessageHandler[TCommand, TSyncUow, P]:
+    wrapped: SyncCommandHandler[TCommand, TSyncUow, P],
+) -> SyncCommandHandler[TCommand, TSyncUow, P]:
     """
     Decorator to listen for a command or an event.
 
@@ -46,9 +46,7 @@ def sync_listen(
     """
 
     def callback(registry: Registries) -> None:
-        argsspec = inspect.getfullargspec(wrapped)
-        msg_type = argsspec.annotations[argsspec.args[0]]
-        registry.sync_messagebus.add_listener(msg_type, wrapped)
+        registry.sync_messagebus.add_listener(wrapped)
 
     th.attach(wrapped, callback, category="sync_messagebus")
     return wrapped
@@ -63,13 +61,14 @@ class SyncMessageBus(Generic[TSyncUow]):
         ] = {}
         self.dependencies = cast(Mapping[str, type[SyncDependency]], dependencies or {})
 
-    def add_listener(
-        self, msg_type: type[Message[Any]], callback: SyncMessageHandler[Any, Any, P]
-    ) -> None:
+    def add_listener(self, callback: SyncCommandHandler[Any, Any, P]) -> None:
         signature = inspect.signature(callback)
         dependencies: list[str] = []
         optional_dependencies: list[str] = []
+        msg_type = None
         for idx, (key, value) in enumerate(signature.parameters.items()):
+            if idx == 0:
+                msg_type = value.annotation
             if idx >= 2:
                 # if key not in self.dependencies:
                 #     raise ConfigurationError(
@@ -82,7 +81,11 @@ class SyncMessageBus(Generic[TSyncUow]):
                     optional_dependencies.append(key)
 
         msghook = SyncMessageHook(callback, dependencies, optional_dependencies)
-        if issubclass(msg_type, GenericCommand):
+        if (
+            msg_type
+            and inspect.isclass(msg_type)
+            and issubclass(msg_type, GenericCommand)
+        ):
             if msg_type in self.commands_registry:
                 raise ConfigurationError(
                     f"{msg_type} command has been registered twice"
@@ -95,7 +98,7 @@ class SyncMessageBus(Generic[TSyncUow]):
             )
 
     def remove_listener(
-        self, msg_type: type, callback: SyncMessageHandler[Any, Any, P]
+        self, msg_type: type, callback: SyncCommandHandler[Any, Any, P]
     ) -> None:
         if issubclass(msg_type, GenericCommand):
             if msg_type not in self.commands_registry:

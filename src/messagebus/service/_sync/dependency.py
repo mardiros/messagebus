@@ -4,7 +4,7 @@ from typing import Any, Generic
 
 from messagebus.domain.model.message import TCommand
 from messagebus.service._sync.unit_of_work import TSyncUow
-from messagebus.typing import P, SyncMessageHandler
+from messagebus.typing import P, SyncCommandHandler
 
 
 class MissingDependencyError(RuntimeError):
@@ -24,13 +24,13 @@ class SyncDependency(abc.ABC):
 
 
 class SyncMessageHook(Generic[TCommand, TSyncUow, P]):
-    callback: SyncMessageHandler[TCommand, "TSyncUow", P]
+    callback: SyncCommandHandler[TCommand, "TSyncUow", P]
     dependencies: Sequence[str]
     optional_dependencies: Sequence[str]
 
     def __init__(
         self,
-        callback: SyncMessageHandler[TCommand, "TSyncUow", P],
+        callback: SyncCommandHandler[TCommand, "TSyncUow", P],
         dependencies: Sequence[str],
         optional_dependencies: Sequence[str],
     ) -> None:

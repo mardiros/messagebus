@@ -4,7 +4,7 @@ from typing import Any, Generic
 
 from messagebus.domain.model.message import TCommand
 from messagebus.service._async.unit_of_work import TAsyncUow
-from messagebus.typing import AsyncMessageHandler, P
+from messagebus.typing import AsyncCommandHandler, P
 
 
 class MissingDependencyError(RuntimeError):
@@ -24,13 +24,13 @@ class AsyncDependency(abc.ABC):
 
 
 class AsyncMessageHook(Generic[TCommand, TAsyncUow, P]):
-    callback: AsyncMessageHandler[TCommand, "TAsyncUow", P]
+    callback: AsyncCommandHandler[TCommand, "TAsyncUow", P]
     dependencies: Sequence[str]
     optional_dependencies: Sequence[str]
 
     def __init__(
         self,
-        callback: AsyncMessageHandler[TCommand, "TAsyncUow", P],
+        callback: AsyncCommandHandler[TCommand, "TAsyncUow", P],
         dependencies: Sequence[str],
         optional_dependencies: Sequence[str],
     ) -> None:

@@ -13,10 +13,10 @@ from .service._sync.unit_of_work import SyncAbstractUnitOfWork, TSyncUow
 P = ParamSpec("P")
 
 
-AsyncMessageHandler = Callable[
+AsyncCommandHandler = Callable[
     Concatenate[TCommand, TAsyncUow, P], Coroutine[Any, Any, Any]
 ]
-SyncMessageHandler = Callable[Concatenate[TCommand, TSyncUow, P], Any]
+SyncCommandHandler = Callable[Concatenate[TCommand, TSyncUow, P], Any]
 
 
 __all__ = [
@@ -24,6 +24,6 @@ __all__ = [
     "TAsyncUow",
     "SyncAbstractUnitOfWork",
     "TSyncUow",
-    "AsyncMessageHandler",
-    "SyncMessageHandler",
+    "AsyncCommandHandler",
+    "SyncCommandHandler",
 ]

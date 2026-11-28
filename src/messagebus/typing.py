@@ -7,23 +7,23 @@ from collections.abc import Callable, Coroutine
 from typing import Any, Concatenate, ParamSpec
 
 from .domain.model import TCommand
-from .service._async.unit_of_work import AsyncAbstractUnitOfWork, TAsyncUowTransaction
-from .service._sync.unit_of_work import SyncAbstractUnitOfWork, TSyncUowTransaction
+from .service._async.unit_of_work import AsyncAbstractUnitOfWork, TAsyncUow
+from .service._sync.unit_of_work import SyncAbstractUnitOfWork, TSyncUow
 
 P = ParamSpec("P")
 
 
 AsyncCommandHandler = Callable[
-    Concatenate[TCommand, TAsyncUowTransaction, P], Coroutine[Any, Any, Any]
+    Concatenate[TCommand, TAsyncUow, P], Coroutine[Any, Any, Any]
 ]
-SyncCommandHandler = Callable[Concatenate[TCommand, TSyncUowTransaction, P], Any]
+SyncCommandHandler = Callable[Concatenate[TCommand, TSyncUow, P], Any]
 
 
 __all__ = [
     "AsyncAbstractUnitOfWork",
-    "TAsyncUowTransaction",
+    "TAsyncUow",
     "SyncAbstractUnitOfWork",
-    "TSyncUowTransaction",
+    "TSyncUow",
     "AsyncCommandHandler",
     "SyncCommandHandler",
 ]

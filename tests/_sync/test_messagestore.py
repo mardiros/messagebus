@@ -22,7 +22,7 @@ def listen_command(
 
 
 def test_store_events_and_publish(
-    bus: SyncMessageBus[SyncUnitOfWorkTransaction[SyncDummyUnitOfWorkWithEvents]],
+    bus: SyncMessageBus[SyncDummyUnitOfWorkWithEvents],
     eventstream_transport: SyncEventstreamTransport,
     uow_with_messagestore: SyncDummyUnitOfWorkWithEvents,
     dummy_command: DummyCommand,
@@ -59,7 +59,7 @@ def test_store_events_and_publish(
 
 
 def test_store_events_and_rollback(
-    bus: SyncMessageBus[SyncUnitOfWorkTransaction[SyncDummyUnitOfWorkWithEvents]],
+    bus: SyncMessageBus[SyncDummyUnitOfWorkWithEvents],
     eventstream_transport: SyncEventstreamTransport,
     uow_with_messagestore: SyncDummyUnitOfWorkWithEvents,
     dummy_command: DummyCommand,

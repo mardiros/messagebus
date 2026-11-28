@@ -19,6 +19,7 @@ from messagebus.service._async.dependency import (
     P,
 )
 from messagebus.service._async.unit_of_work import (
+    TAsyncUow,
     TAsyncUowTransaction,
 )
 from messagebus.typing import AsyncCommandHandler
@@ -38,8 +39,8 @@ class ConfigurationError(RuntimeError):
 
 
 def async_listen(
-    wrapped: AsyncCommandHandler[TCommand, TAsyncUowTransaction, P],
-) -> AsyncCommandHandler[TCommand, TAsyncUowTransaction, P]:
+    wrapped: AsyncCommandHandler[TCommand, TAsyncUow, P],
+) -> AsyncCommandHandler[TCommand, TAsyncUow, P]:
     """
     Decorator to listen for a command.
 
@@ -54,7 +55,7 @@ def async_listen(
     return wrapped
 
 
-class AsyncMessageBus(Generic[TAsyncUowTransaction]):
+class AsyncMessageBus(Generic[TAsyncUow]):
     """Store all the handlers for commands an events."""
 
     def __init__(self, **dependencies: Any) -> None:
@@ -126,12 +127,14 @@ class AsyncMessageBus(Generic[TAsyncUowTransaction]):
     async def _handle(
         self,
         command: GenericCommand[Any],
-        uow: TAsyncUowTransaction,
+        t_uow: TAsyncUowTransaction,
         **transient_dependencies: Any,
     ) -> Any:
-        dependencies = {k: uow.add_listener(v()) for k, v in self.dependencies.items()}
+        dependencies = {
+            k: t_uow.add_listener(v()) for k, v in self.dependencies.items()
+        }
         if transient_dependencies:
-            [uow.add_listener(d) for d in transient_dependencies.values()]
+            [t_uow.add_listener(d) for d in transient_dependencies.values()]
             dependencies.update(transient_dependencies)
         queue: list[Message[Any]] = [command]
         idx = 0
@@ -142,23 +145,23 @@ class AsyncMessageBus(Generic[TAsyncUowTransaction]):
                 raise RuntimeError(f"{message} was not an Event or Command")
             msg_type = type(message)
 
-            uow.metrics_store.inc_messages_processed_total(message.metadata)
+            t_uow.uow.metrics_store.inc_messages_processed_total(message.metadata)
 
             if msg_type in self.commands_registry:
                 cmdret = await self.commands_registry[msg_type](
-                    message, uow, dependencies
+                    message, t_uow.uow, dependencies
                 )
                 if idx == 0:
                     ret = cmdret
-                queue.extend(uow.uow.collect_new_events())
-            await uow.messagestore.add(message)
+                queue.extend(t_uow.uow.collect_new_events())
+            await t_uow.uow.messagestore.add(message)
             idx += 1
         return ret
 
     async def handle(
         self,
         command: GenericCommand[Any],
-        uow: TAsyncUowTransaction,
+        t_uow: TAsyncUowTransaction,
         **transient_dependencies: Any,
     ) -> Any:
         """
@@ -167,8 +170,8 @@ class AsyncMessageBus(Generic[TAsyncUowTransaction]):
 
         :param message: The message to handle, should be a command.
         """
-        with uow.metrics_store.command_processing_timer(command):
-            return await self._handle(command, uow, **transient_dependencies)
+        with t_uow.uow.metrics_store.command_processing_timer(command):
+            return await self._handle(command, t_uow, **transient_dependencies)
 
     def scan(self, *mods: str, stack_depth: int = 1) -> None:
         """

@@ -18,7 +18,7 @@ from tests._sync.conftest import (
 from tests.conftest import DummyCommand, DummyEvent
 
 UOWTransaction = SyncUnitOfWorkTransaction[SyncDummyUnitOfWorkWithEvents]
-MessageBus = SyncMessageBus[UOWTransaction]
+MessageBus = SyncMessageBus[SyncDummyUnitOfWorkWithEvents]
 
 
 def listen_command(

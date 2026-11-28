@@ -16,12 +16,12 @@ from tests.conftest import AnotherDummyCommand, DummyCommand, DummyEvent
 conftest_mod = __name__.replace("test_registry", "conftest")
 
 UOWTransaction = AsyncUnitOfWorkTransaction[AsyncDummyUnitOfWork]
-MessageBus = AsyncMessageBus[UOWTransaction]
+MessageBus = AsyncMessageBus[AsyncDummyUnitOfWork]
 
 
 async def listen_command(
     cmd: DummyCommand,
-    uow: UOWTransaction,
+    uow: AsyncDummyUnitOfWork,
 ) -> DummyModel:
     """
     This command raise a subcommand played by the message bus
@@ -36,9 +36,9 @@ async def listen_command(
 
 async def listen_subcommand(
     cmd: AnotherDummyCommand,
-    uow: UOWTransaction,
+    uow: AsyncDummyUnitOfWork,
 ) -> DummyModel:
-    foo = (await uow.uow.foos.get(cmd.id)).unwrap()
+    foo = (await uow.foos.get(cmd.id)).unwrap()
     foo.counter += 5
     return foo
 
@@ -55,7 +55,7 @@ async def test_collect_new_events(
     metrics: DummyMetricsStore,
 ):
 
-    foo = await listen_command(DummyCommand(id="foo"), tuow)
+    foo = await listen_command(DummyCommand(id="foo"), tuow.uow)
     assert list(tuow.uow.collect_new_events()) == [
         AnotherDummyCommand(id="foo"),
         DummyEvent(id="foo", increment=10),

@@ -18,7 +18,7 @@ from tests._async.conftest import (
 from tests.conftest import DummyCommand, DummyEvent
 
 UOWTransaction = AsyncUnitOfWorkTransaction[AsyncDummyUnitOfWorkWithEvents]
-MessageBus = AsyncMessageBus[UOWTransaction]
+MessageBus = AsyncMessageBus[AsyncDummyUnitOfWorkWithEvents]
 
 
 async def listen_command(

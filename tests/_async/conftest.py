@@ -263,5 +263,5 @@ def notifier():
 @pytest.fixture
 def bus(
     notifier: type[Notifier],
-) -> AsyncMessageBus[AsyncUnitOfWorkTransaction[AsyncDummyUnitOfWork]]:
+) -> AsyncMessageBus[AsyncDummyUnitOfWork]:
     return AsyncMessageBus(notifier=notifier)

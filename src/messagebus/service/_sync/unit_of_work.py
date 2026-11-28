@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, Any, Generic, Self, TypeVar
 
 from messagebus.domain.model import Message
 from messagebus.ports.observability import (
-    AbstractMetricsStore,
     SinkholeMetricsStore,
     TMetricsStore,
 )
@@ -114,14 +113,6 @@ class SyncUnitOfWorkTransaction(Generic[TSyncUow]):
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self.uow, name)  # type: ignore
-
-    @property
-    def messagestore(self) -> SyncAbstractMessageStoreRepository:
-        return self.uow.messagestore
-
-    @property
-    def metrics_store(self) -> AbstractMetricsStore:
-        return self.uow.metrics_store
 
     def add_listener(self, listener: SyncDependency) -> SyncDependency:
         self._hooks.append(listener)

@@ -41,11 +41,11 @@ def test_collect_new_events(uow: SyncDummyUnitOfWork, foo_factory: type[DummyMod
     foo2 = foo_factory(id="2", counter=0)
     foo2.messages.append(FooCreated(id="2"))
 
-    with uow as tuow:
-        tuow.foos.add(foo)
-        tuow.bars.add(bar)
-        tuow.foos.add(foo2)
-        tuow.commit()
+    with uow as t:
+        uow.foos.add(foo)
+        uow.bars.add(bar)
+        uow.foos.add(foo2)
+        t.commit()
 
     iter = uow.collect_new_events()
     assert next(iter) == FooCreated(id="1")
@@ -76,12 +76,25 @@ def test_transaction_rollback_on_error(
     }
 
 
+def test_repositories_access_by_transaction(uow: SyncDummyUnitOfWork):
+    with pytest.deprecated_call() as records:
+        with uow as t:
+            kls = t.__class__.__name__
+            t.foos  # noqa B018
+            t.rollback()
+    assert len(records.list) == 1
+    assert str(records.pop().message) == (
+        f"Accessing dynamic attributes on {kls} is deprecated. "
+        "Access to repositories should be replace by using the uow property."
+    )
+
+
 def test_transaction_rollback_explicit_commit(
     uow: SyncDummyUnitOfWork, metrics: DummyMetricsStore
 ):
     with pytest.raises(TransactionError) as ctx:
-        with uow as tuow:
-            tuow.foos  # noqa B018
+        with uow:
+            uow.foos  # noqa B018
 
     assert str(ctx.value).endswith(
         "Transaction must be explicitly close. Missing commit/rollback call."

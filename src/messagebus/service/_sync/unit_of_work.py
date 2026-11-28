@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import abc
+import warnings
 from collections.abc import Iterator
 from types import TracebackType
 from typing import TYPE_CHECKING, Any, Generic, Self, TypeVar
@@ -112,6 +113,13 @@ class SyncUnitOfWorkTransaction(Generic[TSyncUow]):
         self._hooks: list[Any] = []
 
     def __getattr__(self, name: str) -> Any:
+        kls = self.__class__.__name__
+        warnings.warn(
+            f"Accessing dynamic attributes on {kls} is deprecated. "
+            "Access to repositories should be replace by using the uow property.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         return getattr(self.uow, name)  # type: ignore
 
     def add_listener(self, listener: SyncDependency) -> SyncDependency:

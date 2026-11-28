@@ -29,7 +29,9 @@ Lets run the test to see what happen.
     uow = <tests.conftest.InMemoryUnitOfWork object at 0x7f27b2c7b650>
 
         async def test_bus_handler(
-            bus: AsyncMessageBus, register_book_cmd: RegisterBook, uow: AbstractUnitOfWork
+            bus: AsyncMessageBus[AbstractUnitOfWork],
+            register_book_cmd: RegisterBook,
+            uow: AbstractUnitOfWork,
         ):
             async with uow as transaction:
                 await bus.handle(register_book_cmd, transaction)

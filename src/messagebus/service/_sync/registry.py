@@ -12,7 +12,7 @@ import tamahagane as th
 
 from messagebus import GenericEvent
 from messagebus.domain.model import GenericCommand, Message
-from messagebus.domain.model.message import TMessage
+from messagebus.domain.model.message import TCommand
 from messagebus.service._sync.dependency import (
     P,
     SyncDependency,
@@ -36,8 +36,8 @@ class ConfigurationError(RuntimeError):
 
 
 def sync_listen(
-    wrapped: SyncMessageHandler[TMessage, TSyncUow, P],
-) -> SyncMessageHandler[TMessage, TSyncUow, P]:
+    wrapped: SyncMessageHandler[TCommand, TSyncUow, P],
+) -> SyncMessageHandler[TCommand, TSyncUow, P]:
     """
     Decorator to listen for a command or an event.
 

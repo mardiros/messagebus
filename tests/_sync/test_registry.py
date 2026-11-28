@@ -76,6 +76,8 @@ def test_collect_handle(
         ("dummy", 1): 1,
         ("dummy2", 1): 1,
     }
+    bus.remove_listener(DummyCommand, listen_command)
+    bus.remove_listener(AnotherDummyCommand, listen_subcommand)
 
 
 def test_messagebus_handle_only_message(
@@ -102,7 +104,6 @@ def test_messagebus_cannot_register_handler_twice(
         "has been registered twice"
     )
     bus.remove_listener(DummyCommand, listen_command)
-    bus.add_listener(DummyCommand, listen_command)
 
 
 def test_messagebus_cannot_register_handler_on_non_message(

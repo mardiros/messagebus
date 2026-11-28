@@ -2,7 +2,7 @@ import abc
 from collections.abc import Mapping, Sequence
 from typing import Any, Generic
 
-from messagebus.domain.model.message import TMessage
+from messagebus.domain.model.message import TCommand
 from messagebus.service._async.unit_of_work import TAsyncUow
 from messagebus.typing import AsyncMessageHandler, P
 
@@ -23,14 +23,14 @@ class AsyncDependency(abc.ABC):
         """Method called when the unit of work transaction is has been rolled back."""
 
 
-class AsyncMessageHook(Generic[TMessage, TAsyncUow, P]):
-    callback: AsyncMessageHandler[TMessage, "TAsyncUow", P]
+class AsyncMessageHook(Generic[TCommand, TAsyncUow, P]):
+    callback: AsyncMessageHandler[TCommand, "TAsyncUow", P]
     dependencies: Sequence[str]
     optional_dependencies: Sequence[str]
 
     def __init__(
         self,
-        callback: AsyncMessageHandler[TMessage, "TAsyncUow", P],
+        callback: AsyncMessageHandler[TCommand, "TAsyncUow", P],
         dependencies: Sequence[str],
         optional_dependencies: Sequence[str],
     ) -> None:
@@ -40,7 +40,7 @@ class AsyncMessageHook(Generic[TMessage, TAsyncUow, P]):
 
     async def __call__(
         self,
-        msg: TMessage,
+        cmd: TCommand,
         uow: "TAsyncUow",
         dependencies: Mapping[str, AsyncDependency],
     ) -> Any:
@@ -57,5 +57,5 @@ class AsyncMessageHook(Generic[TMessage, TAsyncUow, P]):
                 if k in dependencies
             }
         )
-        resp = await self.callback(msg, uow, **deps)  # type: ignore
+        resp = await self.callback(cmd, uow, **deps)  # type: ignore
         return resp

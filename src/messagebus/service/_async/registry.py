@@ -12,7 +12,7 @@ import tamahagane as th
 
 from messagebus import GenericEvent
 from messagebus.domain.model import GenericCommand, Message
-from messagebus.domain.model.message import TMessage
+from messagebus.domain.model.message import TCommand
 from messagebus.service._async.dependency import (
     AsyncDependency,
     AsyncMessageHandler,
@@ -36,8 +36,8 @@ class ConfigurationError(RuntimeError):
 
 
 def async_listen(
-    wrapped: AsyncMessageHandler[TMessage, TAsyncUow, P],
-) -> AsyncMessageHandler[TMessage, TAsyncUow, P]:
+    wrapped: AsyncMessageHandler[TCommand, TAsyncUow, P],
+) -> AsyncMessageHandler[TCommand, TAsyncUow, P]:
     """
     Decorator to listen for a command or an event.
 

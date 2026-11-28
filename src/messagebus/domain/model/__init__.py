@@ -6,6 +6,7 @@ from .message import (
     GenericCommand,
     GenericEvent,
     Message,
+    TCommand,
 )
 from .metadata import Metadata, TMetadata
 from .model import GenericModel, Model
@@ -21,5 +22,6 @@ __all__ = [
     "Metadata",
     "Model",
     "TMetadata",
+    "TCommand",
     "TransactionStatus",
 ]

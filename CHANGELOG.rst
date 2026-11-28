@@ -1,3 +1,12 @@
+0.17.0  - Released on 2026-11-28
+--------------------------------
+* Breaking changes: the @async_listen accept only Command subtypes, Event are not listenable by the bus,
+  they are only propagated to an eventstream.
+* Breaking changes: the @async_listen method, received the Unit Of Work, not its transaction.
+* Breaking changes: bus.handle method changed, uow parameter is now name transaction and is positional only.
+* Deprecation: accessing the repository directly from the transaction is deprecated, the call should be
+  replaced by passing by the ``uow`` attribute. 
+
 0.16.2  - Released on 2026-11-11
 --------------------------------
 * Add support of python 3.14 and 3.15.

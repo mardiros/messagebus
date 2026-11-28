@@ -5,13 +5,13 @@ Propagate commands and events to every registered handles.
 
 import inspect
 import logging
-from collections import defaultdict
 from collections.abc import Mapping
 from typing import Any, Generic, cast
 
 import tamahagane as th
 
-from messagebus.domain.model import GenericCommand, GenericEvent, Message
+from messagebus import GenericEvent
+from messagebus.domain.model import GenericCommand, Message
 from messagebus.domain.model.message import TMessage
 from messagebus.service._async.dependency import (
     AsyncDependency,
@@ -61,9 +61,6 @@ class AsyncMessageBus(Generic[TAsyncUow]):
         self.commands_registry: dict[
             type[GenericCommand[Any]], AsyncMessageHook[Any, Any, Any]
         ] = {}
-        self.events_registry: dict[
-            type[GenericEvent[Any]], list[AsyncMessageHook[Any, Any, Any]]
-        ] = defaultdict(list)
         self.dependencies = cast(
             Mapping[str, type[AsyncDependency]], dependencies or {}
         )
@@ -93,8 +90,6 @@ class AsyncMessageBus(Generic[TAsyncUow]):
                     f"{msg_type} command has been registered twice"
                 )
             self.commands_registry[msg_type] = msghook
-        elif issubclass(msg_type, GenericEvent):
-            self.events_registry[msg_type].append(msghook)
         else:
             raise ConfigurationError(
                 f"Invalid usage of the listen decorator: "
@@ -108,14 +103,6 @@ class AsyncMessageBus(Generic[TAsyncUow]):
             if msg_type not in self.commands_registry:
                 raise ConfigurationError(f"{msg_type} command has not been registered")
             del self.commands_registry[msg_type]
-        elif issubclass(msg_type, GenericEvent):
-            msg_hooks = [
-                v for v in self.events_registry[msg_type] if v.callback == callback
-            ]
-            if msg_hooks:
-                self.events_registry[msg_type].remove(msg_hooks[0])
-            else:
-                raise ConfigurationError(f"{msg_type} event has not been registered")
         else:
             raise ConfigurationError(
                 f"Invalid usage of the listen decorator: "
@@ -144,16 +131,12 @@ class AsyncMessageBus(Generic[TAsyncUow]):
             uow.metrics_store.inc_messages_processed_total(message.metadata)
 
             if msg_type in self.commands_registry:
-                cmdret = await self.commands_registry[msg_type](  # type: ignore
-                    cast(GenericCommand[Any], message), uow, dependencies
+                cmdret = await self.commands_registry[msg_type](
+                    message, uow, dependencies
                 )
                 if idx == 0:
                     ret = cmdret
                 queue.extend(uow.uow.collect_new_events())
-            elif msg_type in self.events_registry:
-                for msghook in self.events_registry[msg_type]:  # type: ignore
-                    await msghook(cast(GenericEvent[Any], message), uow, dependencies)
-                    queue.extend(uow.uow.collect_new_events())
             await uow.messagestore.add(message)
             idx += 1
         return ret

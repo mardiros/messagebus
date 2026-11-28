@@ -90,6 +90,7 @@ reportPrivateUsage = false
 reportUnknownMemberType = false
 reportUnknownParameterType = false
 reportUnknownVariableType = false
+reportMissingTypeStubs = false
 typeCheckingMode = "strict"
 venvPath = ".venv"
 

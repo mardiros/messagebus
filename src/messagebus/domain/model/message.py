@@ -78,4 +78,4 @@ Event = GenericEvent[Metadata]
 """Event that use the default metadata."""
 
 
-TMessage = TypeVar("TMessage", bound=Message[Any])
+TCommand = TypeVar("TCommand", bound=GenericCommand[Any])

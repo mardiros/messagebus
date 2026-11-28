@@ -465,7 +465,7 @@ wheels = [
 
 [[package]]
 name = "messagebus"
-version = "0.16.1"
+version = "0.16.2"
 source = { directory = "../../" }
 dependencies = [
     { name = "lastuuid" },
@@ -487,7 +487,7 @@ provides-extras = ["docs", "prometheus"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "mypy", specifier = ">=1.4.0,<2" },
+    { name = "mypy", specifier = ">=2.4,<3" },
     { name = "prometheus-client", specifier = ">=0.17.0,<1" },
     { name = "pytest", specifier = ">=8,<9" },
     { name = "pytest-asyncio", specifier = ">=0.24.0" },

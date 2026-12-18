@@ -145,7 +145,7 @@ class SyncMessageBus(Generic[TSyncUow]):
             transaction.uow.metrics_store.inc_messages_processed_total(message.metadata)
 
             if msg_type in self.commands_registry:
-                cmdret = self.commands_registry[msg_type](
+                cmdret = self.commands_registry[msg_type](  # type: ignore
                     message, transaction.uow, dependencies
                 )
                 if idx == 0:

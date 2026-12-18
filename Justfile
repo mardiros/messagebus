@@ -38,9 +38,10 @@ lint:
 fmt:
     uv run ruff check --fix .
     uv run ruff format src tests examples
+    uv run ty check --fix src tests
 
 typecheck:
-    uv run mypy src/messagebus/ tests/
+    uv run ty check src/ tests/
 
 cov test_suite=default_test_suite:
     rm -f .coverage

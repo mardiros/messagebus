@@ -120,7 +120,7 @@ class SyncUnitOfWorkTransaction(Generic[TSyncUow]):
             DeprecationWarning,
             stacklevel=2,
         )
-        return getattr(self.uow, name)  # type: ignore
+        return getattr(self.uow, name)
 
     def add_listener(self, listener: SyncDependency) -> SyncDependency:
         self._hooks.append(listener)

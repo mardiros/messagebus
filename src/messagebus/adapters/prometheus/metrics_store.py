@@ -1,5 +1,5 @@
 import abc
-from collections.abc import Iterator, Sequence
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from typing import Any, ClassVar
 
@@ -99,7 +99,7 @@ class MetricsStore(AbstractMetricsStore, metaclass=Singleton):
         ).inc()
 
     @contextmanager
-    def command_processing_timer(self, command: GenericCommand[Any]) -> Iterator[None]:
+    def command_processing_timer(self, command: GenericCommand[Any]) -> Generator[None]:
         with self.command_processing_seconds.labels(
             name=command.metadata.name, version=command.metadata.schema_version
         ).time():

@@ -2,7 +2,7 @@
 authors = [
     {name = "Guillaume Gauvrit", email = "guillaume@gauvr.it"},
 ]
-requires-python = ">=3.11"
+requires-python = ">=3.11,<4"
 dependencies = [
     "aiosqlite >=0.19.0,<0.20.0",
     "messagebus @ file:///${PROJECT_ROOT}/../..",

@@ -32,7 +32,7 @@ def test_store_events_and_publish(
         bus.handle(dummy_command, tuow)
         tuow.commit()
 
-    assert uow_with_messagestore.messagestore.messages == [  # type: ignore
+    assert uow_with_messagestore.messagestore.messages == [
         DummyCommand(
             metadata=MyMetadata(
                 name="dummy", schema_version=1, published=False, custom_field="foo"
@@ -47,7 +47,7 @@ def test_store_events_and_publish(
             increment=10,
         ),
     ]
-    evt: DummyEvent = uow_with_messagestore.messagestore.messages[1]  # type: ignore
+    evt: DummyEvent = uow_with_messagestore.messagestore.messages[1]
     assert eventstream_transport.events == [
         {
             "created_at": evt.created_at.isoformat(),

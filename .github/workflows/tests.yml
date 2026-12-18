@@ -36,7 +36,7 @@ jobs:
 
       - name: Check types
         run: |
-          uv run mypy src/messagebus/
+          uv run ty check src/messagebus/
 
       - name: Run tests
         run: |

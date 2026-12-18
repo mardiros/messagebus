@@ -1,6 +1,7 @@
 import enum
 import time
 from collections.abc import (
+    Generator,
     Iterator,
     Mapping,
     MutableMapping,
@@ -77,7 +78,9 @@ class DummyMetricsStore(AbstractMetricsStore):
         return asdict(self)
 
     @contextmanager
-    def command_processing_timer(self, command: GenericCommand[Any]) -> Iterator[None]:
+    def command_processing_timer(
+        self, command: GenericCommand[Any]
+    ) -> Generator[None, None, None]:
         start_time = time.time()
         yield
         self.processing_time = time.time() - start_time
@@ -247,7 +250,7 @@ def uow_with_messagestore(
 ) -> Iterator[SyncDummyUnitOfWorkWithEvents]:
     uow = SyncDummyUnitOfWorkWithEvents(eventstream_pub)
     yield uow
-    uow.messagestore.messages.clear()  # type: ignore
+    uow.messagestore.messages.clear()
     uow.foos.models.clear()
     uow.foos.seen.clear()
     uow.bars.models.clear()

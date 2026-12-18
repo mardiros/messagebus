@@ -120,7 +120,7 @@ class AsyncUnitOfWorkTransaction(Generic[TAsyncUow]):
             DeprecationWarning,
             stacklevel=2,
         )
-        return getattr(self.uow, name)  # type: ignore
+        return getattr(self.uow, name)
 
     def add_listener(self, listener: AsyncDependency) -> AsyncDependency:
         self._hooks.append(listener)

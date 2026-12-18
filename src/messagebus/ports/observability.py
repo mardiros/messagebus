@@ -1,5 +1,5 @@
 import abc
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from typing import Any, TypeVar
 
@@ -23,7 +23,7 @@ class AbstractMetricsStore(abc.ABC):
     @contextmanager
     def command_processing_timer(
         self, command: GenericCommand[Any]
-    ) -> Iterator[None]: ...
+    ) -> Generator[None, None, None]: ...
 
 
 class SinkholeMetricsStore(AbstractMetricsStore):
@@ -36,7 +36,9 @@ class SinkholeMetricsStore(AbstractMetricsStore):
     def inc_messages_processed_total(self, msg_metadata: Metadata) -> None: ...
 
     @contextmanager
-    def command_processing_timer(self, command: GenericCommand[Any]) -> Iterator[None]:
+    def command_processing_timer(
+        self, command: GenericCommand[Any]
+    ) -> Generator[None, None, None]:
         yield  # coverage: ignore
 
 

@@ -48,12 +48,12 @@ prometheus = [
 
 [dependency-groups]
 dev = [
-    "mypy >=2.4,<3",
     "prometheus-client >=0.17.0,<1",
     "pytest >=8,<9",
     "pytest-asyncio >=0.24.0",
     "pytest-cov >=6.0.0,<7",
     "result >=0.17.0,<0.18.0",
+    "ty >=1.5.0,<2",
     "unasync >=0.6.0,<0.7.0",
 ]
 docs = [
@@ -81,24 +81,6 @@ select = [
     "RUF", #  the ruff devleoper's own rules
 ]
 ignore = ["RUF022"]
-
-
-[tool.pyright]
-ignore = ["examples"]
-include = ["src", "tests"]
-reportPrivateUsage = false
-reportUnknownMemberType = false
-reportUnknownParameterType = false
-reportUnknownVariableType = false
-reportMissingTypeStubs = false
-typeCheckingMode = "strict"
-venvPath = ".venv"
-
-
-[[tool.mypy.overrides]]
-disallow_any_generics = true
-disallow_untyped_defs = true
-module = "messagebus.*"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

@@ -147,7 +147,7 @@ class AsyncMessageBus(Generic[TAsyncUow]):
             transaction.uow.metrics_store.inc_messages_processed_total(message.metadata)
 
             if msg_type in self.commands_registry:
-                cmdret = await self.commands_registry[msg_type](
+                cmdret = await self.commands_registry[msg_type](  # type: ignore
                     message, transaction.uow, dependencies
                 )
                 if idx == 0:
